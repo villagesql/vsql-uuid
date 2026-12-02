@@ -124,7 +124,9 @@ The extension registers the `uuid` type and all functions automatically when loa
 - `lib/vsql_uuid.so` - Shared library with VDF implementations
 
 To upgrade an installed extension, use
-`ALTER EXTENSION vsql_uuid VERSION '<version>' AT RESTART;` — `AT RESTART` is
+`ALTER EXTENSION vsql_uuid VERSION '<version>' AT RESTART;`, with the new build
+in `veb_dir` as `vsql_uuid-<version>.veb` (README, "Upgrading an existing
+installation"). `AT RESTART` is
 mandatory, so the new build loads on the next server restart, and dependent
 `uuid` columns are preserved. `UNINSTALL EXTENSION vsql_uuid` is refused while
 any column in any schema still uses the type, so the uninstall/reinstall route

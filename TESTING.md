@@ -45,20 +45,23 @@ mysql -u root -p -e "INSTALL EXTENSION vsql_uuid;"
 ```
 
 On a database that already has `uuid` columns, upgrade in place instead — the
-swap takes effect at the next restart, and dependent columns are preserved:
+swap takes effect at the next restart, and dependent columns are preserved.
+`ALTER EXTENSION` needs the VEB under a versioned name, `vsql_uuid-<version>.veb`:
 
 ```bash
-cp build/vsql_uuid.veb /path/from/veb_dir/
-mysql -u root -p -e "ALTER EXTENSION vsql_uuid VERSION '0.0.6' AT RESTART;"
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
+cp build/vsql_uuid.veb "/path/from/veb_dir/vsql_uuid-$VERSION.veb"
+mysql -u root -p -e "ALTER EXTENSION vsql_uuid VERSION '$VERSION' AT RESTART;"
 ```
 
 For a scratch test database with no `uuid` columns, replacing the build
-outright is quicker. Clear the expanded cache too, and note `UNINSTALL` is
+outright is quicker. Clear the expanded cache too (replace `/path/to/datadir`
+with the value that `SELECT @@datadir` returns), and note `UNINSTALL` is
 refused while any column still uses the type:
 
 ```bash
 mysql -u root -p -e "UNINSTALL EXTENSION vsql_uuid;"
-rm -rf /path/from/veb_dir/_expanded/vsql_uuid
+rm -rf /path/to/datadir/.veb_expansion_cache/vsql_uuid
 cp build/vsql_uuid.veb /path/from/veb_dir/
 mysql -u root -p -e "INSTALL EXTENSION vsql_uuid;"
 ```

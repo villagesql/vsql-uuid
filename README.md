@@ -91,27 +91,29 @@ names may be used bare or qualified as `vsql_uuid.UUID_V4()`.
 
 ### Upgrading an existing installation
 
-Copy the new VEB into `veb_dir` and point the server at its version. Dependent
-`uuid` columns are preserved, so nothing needs to be dropped — but the swap
-happens on the next restart, which the grammar makes mandatory:
+Copy the new VEB into `veb_dir` under a versioned name and point the server at
+that version. Dependent `uuid` columns are preserved, so nothing needs to be
+dropped — but the swap happens on the next restart, which the grammar makes
+mandatory:
 
 ```bash
-cp build/vsql_uuid.veb /path/reported/by/veb_dir/
-mysql -u root -p -e "ALTER EXTENSION vsql_uuid VERSION '0.0.6' AT RESTART;"
+VERSION=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
+cp build/vsql_uuid.veb "/path/reported/by/veb_dir/vsql_uuid-$VERSION.veb"
+mysql -u root -p -e "ALTER EXTENSION vsql_uuid VERSION '$VERSION' AT RESTART;"
 # then restart the server
 ```
 
-The version must match a VEB the server can find — either
-`vsql_uuid-<version>.veb` or the unversioned `vsql_uuid.veb` whose manifest
-declares that version. Otherwise you get
-`ERROR 3219: VEB file not found: vsql_uuid-<version>.veb`.
+The target version must be a versioned VEB, `vsql_uuid-<version>.veb`, in
+`veb_dir`. Otherwise you get
+`ERROR 3219 (HY000): VEB file not found: vsql_uuid-<version>.veb`.
 
 The uninstall/reinstall route works only on a database with no `uuid` columns
-at all, since `UNINSTALL` is refused while any column depends on the type:
+at all, since `UNINSTALL` is refused while any column depends on the type.
+Replace `/path/to/datadir` with the value that `SELECT @@datadir` returns:
 
 ```bash
 mysql -u root -p -e "UNINSTALL EXTENSION vsql_uuid;"
-rm -rf /path/reported/by/veb_dir/_expanded/vsql_uuid
+rm -rf /path/to/datadir/.veb_expansion_cache/vsql_uuid
 cp build/vsql_uuid.veb /path/reported/by/veb_dir/
 mysql -u root -p -e "INSTALL EXTENSION vsql_uuid;"
 ```
